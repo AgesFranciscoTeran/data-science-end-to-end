@@ -5,11 +5,15 @@
 TestClient manda peticiones sin levantar un servidor. Las pruebas reemplazan
 modelo.joblib, que no existe en GitHub Actions, por un modelo pequeno que
 responde 0.25 para cualquier SSD: revisan el contrato de la API, no la
-calidad del modelo.
+calidad del modelo. Cada prueba escribe su registro de predicciones en una
+carpeta temporal (tmp_path) y empieza con las metricas en cero.
 """
+
+import json
 
 import numpy as np
 import pandas as pd
+import pytest
 from fastapi.testclient import TestClient
 from sklearn.dummy import DummyClassifier
 from sklearn.pipeline import Pipeline
@@ -46,19 +50,45 @@ def modelo_de_prueba():
 
 api.modelo = modelo_de_prueba()
 api.info_modelo = {"run_id": "prueba"}
+# Una version inventada: ni las pruebas ni GitHub Actions llegan a MLflow.
+api.version_servida = "7"
 cliente = TestClient(api.app)
 
 
-def test_salud():
+@pytest.fixture(autouse=True)
+def registro_temporal(tmp_path, monkeypatch):
+    """Ninguna prueba escribe en monitoreo/predicciones.jsonl."""
+    monkeypatch.setattr(api, "RUTA_REGISTRO", tmp_path / "predicciones.jsonl")
+    monkeypatch.setattr(api, "metricas", api.Metricas())
+    return api.RUTA_REGISTRO
+
+
+def leer_registro(ruta):
+    with open(ruta, encoding="utf-8") as archivo:
+        return [json.loads(linea) for linea in archivo]
+
+
+def test_salud_dice_que_version_sirve():
     respuesta = cliente.get("/salud")
     assert respuesta.status_code == 200
-    assert respuesta.json() == {"estado": "ok", "modelo_cargado": True, "run_id": "prueba"}
+    assert respuesta.json() == {"estado": "ok", "modelo_cargado": True, "version_modelo": "7", "run_id": "prueba"}
 
 
 def test_prediccion_valida():
     respuesta = cliente.post("/predecir", json=LECTURA)
     assert respuesta.status_code == 200
-    assert respuesta.json() == {"disk_id": 48213, "probabilidad_falla": 0.25, "revisar": True, "run_id": "prueba"}
+    cuerpo = respuesta.json()
+    assert len(cuerpo.pop("id_prediccion")) == 32
+    assert cuerpo == {"disk_id": 48213, "probabilidad_falla": 0.25, "revisar": True, "version_modelo": "7"}
+
+
+def test_cada_prediccion_dice_que_version_la_calculo():
+    # /salud dice que version cargo el servicio; esta prueba exige que cada
+    # respuesta la lleve, para rastrear una prediccion concreta.
+    for lectura in (LECTURA, {"disk_id": 7, "r_5": 0.0}):
+        respuesta = cliente.post("/predecir", json=lectura)
+        assert respuesta.status_code == 200
+        assert respuesta.json()["version_modelo"] == "7"
 
 
 def test_lectura_sin_disk_id_se_rechaza():
@@ -95,3 +125,49 @@ def test_el_servicio_calcula_las_features_igual_que_el_entrenamiento():
     pd.testing.assert_frame_equal(preparado, esperado, check_dtype=False)
     assert preparado["n_contadores_error"].iloc[0] == 3  # r_5, r_187 y r_199 por encima de 0
     assert np.isclose(preparado["log_r_5"].iloc[0], np.log1p(12))
+
+
+def test_cada_prediccion_queda_registrada(registro_temporal):
+    respuesta = cliente.post("/predecir", json=LECTURA).json()
+    lineas = leer_registro(registro_temporal)
+    assert len(lineas) == 1
+    registro = lineas[0]
+    # Lo necesario para unirla con la verdad (el disco y el momento) y para
+    # saber que modelo, con que umbral, respondio que.
+    assert registro["id_prediccion"] == respuesta["id_prediccion"]
+    assert registro["disk_id"] == 48213
+    assert registro["momento"].startswith("20")
+    assert registro["version_modelo"] == "7"
+    assert registro["probabilidad_falla"] == 0.25
+    assert registro["revisar"] is True
+    assert registro["umbral"] == api.UMBRAL
+    assert registro["lectura"]["r_187"] == 3.0
+
+
+def test_una_lectura_rechazada_no_queda_registrada(registro_temporal):
+    cliente.post("/predecir", json={"disk_id": 1, "app": "WSM"})
+    assert not registro_temporal.exists()
+
+
+def test_metricas_separan_errores_de_validacion_y_de_servidor(monkeypatch):
+    cliente.post("/predecir", json=LECTURA)
+    cliente.post("/predecir", json={"disk_id": 1, "r_5": -1})  # 422: contador negativo
+    cliente.post("/predecir", json={"r_5": 0})                  # 422: falta disk_id
+    # Sin modelo cargado, una lectura valida hace fallar al servicio: 500.
+    monkeypatch.setattr(api, "modelo", None)
+    sin_excepciones = TestClient(api.app, raise_server_exceptions=False)
+    assert sin_excepciones.post("/predecir", json=LECTURA).status_code == 500
+    cliente.get("/salud")  # las rutas que no son /predecir no se cuentan
+
+    resumen = cliente.get("/metricas").json()
+    assert resumen["peticiones"] == 4
+    assert resumen["errores_validacion"] == 2
+    assert resumen["errores_servidor"] == 1
+    assert resumen["latencia_p50_ms"] > 0
+    assert resumen["latencia_p95_ms"] >= resumen["latencia_p50_ms"]
+
+
+def test_metricas_sin_peticiones():
+    resumen = cliente.get("/metricas").json()
+    assert resumen["peticiones"] == 0
+    assert resumen["latencia_p95_ms"] is None

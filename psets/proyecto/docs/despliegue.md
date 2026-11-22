@@ -26,3 +26,40 @@
 - **Reaccionar el mismo día a un salto brusco**, por ejemplo un disco que acumula cientos de errores CRC en una hora. Ese disco aparece en la lista recién al día siguiente.
 - **Consultar un disco a pedido:** un técnico que quiere el riesgo de un disco ahora mismo lee la última fila de la tabla, que puede tener hasta un día de antigüedad.
 - Ninguna de las dos cosas compensa el costo de un servicio en línea mientras el SMART llegue una vez al día y la respuesta sea un ticket para una persona. Valdría la pena si la telemetría llegara cada pocos minutos y la acción fuera automática, por ejemplo sacar el disco de un RAID.
+
+## Versionado y registro
+
+- **Nombre en el registro:** el modelo se registra en MLflow como **`fallas-ssd`**. Cada vez que se corre `python -m servicio.registrar_modelo [min_samples_leaf]` desde `psets/proyecto/`, se entrena el bosque, se guarda su average precision de prueba en la corrida y se crea una versión nueva. Ninguna versión reemplaza a otra.
+- **Versiones registradas:**
+
+  | Versión | Modelo | AP de prueba | AUC de prueba | Alias |
+  |---|---|---|---|---|
+  | 1 | bosque, 200 árboles, `min_samples_leaf=2` | **0.5003** | 0.8619 | `produccion` |
+  | 2 | bosque, 200 árboles, `min_samples_leaf=10` | 0.4416 | 0.8513 | — |
+
+  La versión 1 reproduce exactamente la AP del modelo final de la Semana 10 (0.5003, misma huella de datos `ef33432c8970`, misma división con semilla 42).
+- **En producción:** la **versión 1**, con AP de prueba 0.5003. La imagen del servicio lleva el modelo (`servicio/modelo.joblib`) y el número de su versión (`servicio/modelo_version.txt`), que escribe `servicio/exportar_modelo.py`. `/salud` y cada respuesta de `/predecir` devuelven `version_modelo`, así que cada probabilidad de la lista diaria se puede rastrear hasta su corrida en el registro.
+
+### Criterio para mover el alias
+
+Una versión nueva pasa a `produccion` solo si cumple las tres condiciones:
+
+1. Se entrenó y evaluó sobre **el mismo dataset**: el parámetro `huella_datos` de su corrida coincide con el de la versión en producción. Si los datos cambiaron, primero se reevalúa la versión en producción sobre los datos nuevos; si no, las dos métricas no son comparables.
+2. Su **average precision de prueba es mayor** que la de la versión en producción. Es la métrica con que se eligió el modelo: la clase positiva es rara (unas 6 fallas por cada 100 discos) y lo que importa es el orden de la lista.
+3. Con el umbral de 0.10, **no anticipa menos fallas** que la versión en producción (recall). Una falla sin aviso cuesta 10 veces más que una falsa alarma (`modelado/validacion_proyecto.ipynb`), así que una versión con mejor AP pero menos fallas detectadas no se promueve.
+
+Lo decide el dueño del proyecto, que corre `python -m servicio.promover <versión>`. La decisión queda en tres lugares: el alias en el registro (qué versión está en producción ahora), la tabla de arriba (qué versiones se compararon y con qué métrica) y `version_modelo` en cada respuesta del servicio (qué versión calculó cada probabilidad). MLflow no guarda el historial de un alias, así que esta tabla es el registro de los cambios.
+
+### Volver a la versión anterior
+
+Desde `psets/proyecto/`, con el servidor de MLflow levantado:
+
+```
+python -m servicio.promover 1                      # el alias vuelve a la versión anterior
+python servicio/exportar_modelo.py                 # exporta esa versión y escribe su número
+docker build -f servicio/Dockerfile -t servicio-ssd .
+docker run -p 8000:8000 servicio-ssd
+curl localhost:8000/salud                          # tiene que decir "version_modelo": "1"
+```
+
+No hace falta reentrenar: la versión anterior sigue en el registro, con su modelo y su corrida. Sí hace falta reconstruir la imagen, porque el contenedor no consulta el alias: sirve la versión que tiene adentro. Después, anotar el cambio y el motivo en la tabla de arriba.

@@ -9,7 +9,9 @@ WORKDIR /app
 COPY servicio/requirements.txt servicio/requirements.txt
 RUN pip install --no-cache-dir -r servicio/requirements.txt
 COPY modelado/pipeline_proyecto.py modelado/
-COPY servicio/api.py servicio/modelo.joblib servicio/modelo.json servicio/
+# El modelo y el numero de su version van dentro de la imagen: el contenedor
+# no necesita llegar al servidor de MLflow.
+COPY servicio/api.py servicio/modelo.joblib servicio/modelo.json servicio/modelo_version.txt servicio/
 EXPOSE 8000
 
 CMD ["uvicorn", "servicio.api:app", "--host", "0.0.0.0", "--port", "8000"]

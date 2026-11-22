@@ -41,13 +41,22 @@ Las pruebas corren desde la raíz del repositorio con `pytest psets/proyecto -v`
 
 El servicio (`servicio/api.py`, FastAPI) recibe la lectura SMART del día de un SSD y devuelve su probabilidad de falla y si va a revisión. Calcula `n_contadores_error` y `log_r_5` con la misma función `agregar_features` de `modelado/pipeline_proyecto.py`.
 
-**1. Exportar el modelo final desde MLflow.** Desde `psets/proyecto/`, con el servidor de MLflow levantado:
+**0. Registrar y promover el modelo.** Desde `psets/proyecto/`, con el servidor de MLflow levantado:
+
+```
+python -m servicio.registrar_modelo        # entrena el bosque final y lo registra como versión nueva de fallas-ssd
+python -m servicio.promover 1              # pone el alias produccion en la versión 1
+```
+
+Cada corrida de `registrar_modelo` crea una versión nueva sin reemplazar ninguna (con un argumento cambia `min_samples_leaf`, por ejemplo `python -m servicio.registrar_modelo 10`). Qué versión está en producción, con qué criterio y cómo volver a la anterior: sección **Versionado y registro** de `docs/despliegue.md`.
+
+**1. Exportar la versión en producción desde MLflow.** Desde `psets/proyecto/`:
 
 ```
 python servicio/exportar_modelo.py
 ```
 
-Busca la corrida más reciente con `candidato` = `final` en `fallas-ssd` y deja `servicio/modelo.joblib` y `servicio/modelo.json` (el `run_id` y la métrica). Ninguno de los dos se sube a git. Para exportar otra corrida: `python servicio/exportar_modelo.py <run_id>`.
+Busca la versión de `fallas-ssd` con el alias `produccion` y deja `servicio/modelo.joblib`, `servicio/modelo_version.txt` (el número de la versión) y `servicio/modelo.json` (la corrida y la métrica). Ninguno se sube a git. La imagen lleva los tres adentro, así que el contenedor no necesita llegar a MLflow para saber qué versión sirve.
 
 **2. Levantarlo sin contenedor** (desde `psets/proyecto/`):
 
@@ -71,7 +80,19 @@ curl -X POST localhost:8000/predecir -H "Content-Type: application/json" -d '{"d
 ```
 
 ```json
-{"disk_id": 88935, "probabilidad_falla": 0.7907, "revisar": true, "run_id": "5ab7a7cd78bd482ea2333f03602b3922"}
+{"id_prediccion": "3f0c…", "disk_id": 88935, "probabilidad_falla": 0.7907, "revisar": true, "version_modelo": "1"}
 ```
 
-Los contadores son opcionales (la preparación imputa los que falten), pero tiene que llegar al menos uno, y ninguno puede ser negativo: si no, el servicio responde 422. `GET /salud` dice si el modelo está cargado y cuál `run_id` está sirviendo.
+Los contadores son opcionales (la preparación imputa los que falten), pero tiene que llegar al menos uno, y ninguno puede ser negativo: si no, el servicio responde 422. `GET /salud` dice si el modelo está cargado, qué versión del registro está sirviendo (`version_modelo`) y de qué corrida salió (`run_id`).
+
+## Monitoreo
+
+`GET /metricas` resume las peticiones a `/predecir` desde que arrancó el servicio: cuántas hubo, cuántas se rechazaron por datos inválidos (422) y cuántas fallaron en el servicio (5xx), y la latencia p50, p95 y p99. Cada predicción queda en `monitoreo/predicciones.jsonl` (o en la ruta de la variable `RUTA_REGISTRO`) con su `id_prediccion`, el momento, la versión, el disco, la lectura y la respuesta. El registro no se sube a git.
+
+Para unir el registro con las fallas reales (`monitoreo/fallas.csv`, con `disk_id` y `fecha_falla`) y calcular la average precision, el recall y el costo por semana y por versión, corre desde `psets/proyecto/`:
+
+```
+python monitoreo/desempeno.py --hoy 2026-12-31
+```
+
+Qué métrica se vigila, cuándo se conoce y con qué umbral alerta: `docs/monitoreo.md`.
