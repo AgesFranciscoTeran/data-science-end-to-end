@@ -18,6 +18,10 @@ Monitoreo (docs/monitoreo.md): un middleware mide la latencia y el codigo de
 cada peticion a /predecir, y /metricas las resume. Cada prediccion queda en
 monitoreo/predicciones.jsonl (o en RUTA_REGISTRO), con lo necesario para
 unirla despues con las fallas reales (monitoreo/desempeno.py).
+
+Deriva (Semana 14): el monitor de monitoreo/deriva.py guarda las ultimas 5000
+lecturas y /deriva dice el PSI de n_wearout, r_12 y app contra entrenamiento
+(monitoreo/referencia_deriva.json) y si hay alerta.
 """
 
 import json
@@ -36,6 +40,7 @@ from pydantic import BaseModel, Field, model_validator
 # Las features se calculan con la misma funcion del entrenamiento, importada
 # del pipeline del proyecto, no copiada.
 from modelado.pipeline_proyecto import COLUMNAS, agregar_features
+from monitoreo.deriva import MonitorDeDeriva
 
 AQUI = Path(__file__).resolve().parent
 RUTA_MODELO = Path(os.environ.get("RUTA_MODELO", AQUI / "modelo.joblib"))
@@ -48,11 +53,16 @@ RUTA_VERSION = RUTA_MODELO.with_name("modelo_version.txt")
 UMBRAL = 0.10
 # El registro de predicciones: una linea JSON por prediccion.
 RUTA_REGISTRO = Path(os.environ.get("RUTA_REGISTRO", AQUI.parent / "monitoreo" / "predicciones.jsonl"))
+# La referencia de deriva: la distribucion de entrenamiento de las features
+# vigiladas, que escribe monitoreo/simular_deriva.py.
+RUTA_REFERENCIA = Path(os.environ.get("RUTA_REFERENCIA", AQUI.parent / "monitoreo" / "referencia_deriva.json"))
 
 # El modelo se carga una sola vez, al arrancar el servicio.
 modelo = joblib.load(RUTA_MODELO) if RUTA_MODELO.exists() else None
 info_modelo = json.loads(RUTA_INFO.read_text(encoding="utf-8")) if RUTA_INFO.exists() else {}
 version_servida = RUTA_VERSION.read_text(encoding="utf-8").strip() if RUTA_VERSION.exists() else None
+# Ventana de 5000 lecturas y umbral de PSI 0.02: docs/monitoreo.md, seccion Deriva.
+monitor = MonitorDeDeriva(json.loads(RUTA_REFERENCIA.read_text(encoding="utf-8"))) if RUTA_REFERENCIA.exists() else None
 
 
 
@@ -153,6 +163,14 @@ def ver_metricas():
     return metricas.resumen()
 
 
+@app.get("/deriva")
+def ver_deriva():
+    if monitor is None:
+        return {"lecturas_en_ventana": 0, "psi": {}, "features_con_deriva": [], "alerta": False,
+                "detalle": "sin referencia de deriva"}
+    return monitor.estado()
+
+
 def registrar_prediccion(registro):
     RUTA_REGISTRO.parent.mkdir(parents=True, exist_ok=True)
     with open(RUTA_REGISTRO, "a", encoding="utf-8") as archivo:
@@ -179,4 +197,6 @@ def predecir(lectura: LecturaSmart):
         "umbral": UMBRAL,
         "lectura": lectura.model_dump(mode="json"),
     })
+    if monitor is not None:
+        monitor.registrar(lectura.model_dump())
     return respuesta

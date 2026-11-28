@@ -1,0 +1,9 @@
+escenario,psi_n_wearout,psi_r_12,psi_app,tasa_falla,ap,recall,tasa_revision
+normales (maximo de 200),0.0045,0.0065,0.0051,0.0684,0.5757,0.7449,0.167
+normales (promedio de 200),0.002,0.002,0.0019,0.0591,0.5012,0.682,0.1535
+datos: flota envejecida x2 (promedio de 20),0.1024,0.0063,0.0232,0.0539,0.4638,0.6478,0.1406
+datos: flota envejecida x4 (promedio de 20),0.4381,0.0273,0.1119,0.0505,0.421,0.5959,0.1266
+datos: cluster NAS x2 (promedio de 20),0.0081,0.0041,0.0467,0.0588,0.4897,0.6625,0.1498
+datos: cluster NAS x4 (promedio de 20),0.04,0.0148,0.2253,0.0571,0.4962,0.6571,0.1444
+conceptual: falla silenciosa 25% (promedio de 20),0.0023,0.0022,0.0019,0.0598,0.3801,0.5317,0.1455
+conceptual: falla silenciosa 50% (promedio de 20),0.0025,0.0021,0.002,0.0598,0.2634,0.3922,0.1371

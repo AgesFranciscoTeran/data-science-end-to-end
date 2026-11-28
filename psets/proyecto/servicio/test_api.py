@@ -171,3 +171,61 @@ def test_metricas_sin_peticiones():
     resumen = cliente.get("/metricas").json()
     assert resumen["peticiones"] == 0
     assert resumen["latencia_p95_ms"] is None
+
+
+# Deriva (Semana 14): una referencia pequena e inventada, con una ventana de 20
+# lecturas, para no depender de monitoreo/referencia_deriva.json.
+REFERENCIA_DERIVA = {
+    "n_wearout": {"cortes": [95.0], "proporciones": [0.5, 0.5]},
+    "app": {"categorias": ["NAS", "WSM"], "proporciones": [0.5, 0.5]},
+}
+
+
+@pytest.fixture
+def monitor_pequeno(monkeypatch):
+    from monitoreo.deriva import MonitorDeDeriva
+
+    monitor = MonitorDeDeriva(REFERENCIA_DERIVA, ventana=20, umbral=0.02)
+    monkeypatch.setattr(api, "monitor", monitor)
+    return monitor
+
+
+def test_deriva_sin_alerta_con_una_ventana_como_la_referencia(monitor_pequeno):
+    for i in range(20):
+        lectura = {**LECTURA, "n_wearout": 90.0 if i % 2 else 99.0, "app": "NAS" if i % 4 < 2 else "WSM"}
+        assert cliente.post("/predecir", json=lectura).status_code == 200
+    estado = cliente.get("/deriva").json()
+    assert estado["lecturas_en_ventana"] == 20
+    assert estado["psi"] == {"n_wearout": 0.0, "app": 0.0}
+    assert estado["alerta"] is False
+
+
+def test_deriva_alerta_con_una_ventana_alejada_de_la_referencia(monitor_pequeno):
+    # Una flota envejecida y un cluster nuevo de NAS: todos los discos gastados
+    # (n_wearout bajo) y de la misma aplicacion.
+    for _ in range(20):
+        cliente.post("/predecir", json={**LECTURA, "n_wearout": 60.0, "app": "NAS"})
+    estado = cliente.get("/deriva").json()
+    assert estado["alerta"] is True
+    assert estado["psi"]["n_wearout"] > 0.02 and estado["psi"]["app"] > 0.02
+    assert set(estado["features_con_deriva"]) == {"n_wearout", "app"}
+
+
+def test_deriva_no_alerta_hasta_llenar_la_ventana(monitor_pequeno):
+    for _ in range(5):
+        cliente.post("/predecir", json={**LECTURA, "n_wearout": 60.0, "app": "NAS"})
+    estado = cliente.get("/deriva").json()
+    assert estado["lecturas_en_ventana"] == 5
+    assert estado["psi"]["n_wearout"] > 0.02
+    assert estado["alerta"] is False
+
+
+def test_la_ventana_guarda_solo_las_ultimas_lecturas(monitor_pequeno):
+    for _ in range(25):
+        cliente.post("/predecir", json=LECTURA)
+    assert cliente.get("/deriva").json()["lecturas_en_ventana"] == 20
+
+
+def test_una_lectura_rechazada_no_entra_a_la_ventana(monitor_pequeno):
+    cliente.post("/predecir", json={"disk_id": 1, "app": "WSM"})
+    assert cliente.get("/deriva").json()["lecturas_en_ventana"] == 0

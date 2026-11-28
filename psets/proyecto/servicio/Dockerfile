@@ -9,6 +9,8 @@ WORKDIR /app
 COPY servicio/requirements.txt servicio/requirements.txt
 RUN pip install --no-cache-dir -r servicio/requirements.txt
 COPY modelado/pipeline_proyecto.py modelado/
+# El monitor de deriva y su referencia (monitoreo/simular_deriva.py).
+COPY monitoreo/deriva.py monitoreo/referencia_deriva.json monitoreo/
 # El modelo y el numero de su version van dentro de la imagen: el contenedor
 # no necesita llegar al servidor de MLflow.
 COPY servicio/api.py servicio/modelo.joblib servicio/modelo.json servicio/modelo_version.txt servicio/
