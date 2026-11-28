@@ -96,3 +96,15 @@ python monitoreo/desempeno.py --hoy 2026-12-31
 ```
 
 Qué métrica se vigila, cuándo se conoce y con qué umbral alerta: `docs/monitoreo.md`.
+
+**Deriva.** `GET /deriva` dice el PSI de `n_wearout`, `r_12` y `app` en las últimas 5000 lecturas, contra las de entrenamiento (`monitoreo/referencia_deriva.json`), y si alguno pasa el umbral de 0.02. La referencia, la simulación de deriva de datos y conceptual, y la elección del umbral salen de:
+
+```
+python monitoreo/simular_deriva.py
+```
+
+Los resultados y la regla para distinguir deriva de datos de deriva conceptual están en `docs/monitoreo.md`, sección Deriva.
+
+## Resultados
+
+Las dos diapositivas de resultados, una para el equipo de datos y otra para quien decide si se usa el modelo, están en `docs/resultados_tecnico.pdf` y `docs/resultados_ejecutivo.pdf`. Las genera `python docs/diapositivas_resultados.py` con los CSV de `modelado/` y `monitoreo/`.
