@@ -1,6 +1,6 @@
-# Semana 15, Sesión 2: Laboratorio Integrador II, cierre de un proyecto de principio a fin
+# Semana 15, Sesión 2: Laboratorio Integrador II
 
-> Objetivo de la sesión: aplicar de forma integrada los temas de modelado, despliegue, monitoreo y comunicación del curso al cierre del Proyecto Final.
+> Objetivo: aplicar de forma integrada los temas de modelado, despliegue, monitoreo y comunicación del curso.
 
 **Sin lectura nueva.**
 
@@ -13,23 +13,23 @@ Dos hoteles en Portugal, uno de ciudad y uno de playa. Cada lunes, el área de i
 | Se sobrevende y el huésped llega | Hay que alojarlo en otro hotel | 200 euros |
 | No se sobrevende y la reserva se cancela | La habitación queda vacía | 100 euros |
 
-Tu trabajo: un modelo que estime la probabilidad de cancelación de cada reserva, puesto a correr cada lunes, vigilado mes a mes y explicado a quien decide.
+Tu trabajo: un modelo que estime la probabilidad de cancelación de cada reserva, puesto a correr cada lunes, vigilado mes a mes y explicado al stakeholder del negocio.
 
 ## Los datos
 
 [`starter/reservas_hotel.parquet`](./starter/reservas_hotel.parquet): 119 208 reservas con llegada entre el 1 de julio de 2015 y el 31 de agosto de 2017, de [Hotel booking demand](https://www.kaggle.com/datasets/jessemostipak/hotel-booking-demand) (Kaggle). Las publicaron Nuno Antonio, Ana de Almeida y Luís Nunes en [*Data in Brief*, 22 (2019), 41-49](https://doi.org/10.1016/j.dib.2018.11.126), con licencia CC BY 4.0. La descripción de cada columna está en la página de Kaggle; el objetivo es `is_canceled`.
 
-El archivo ya está limpio: la fecha de llegada viene armada en `arrival_date`, el texto `"NULL"` de `country`, `agent` y `company` es un nulo de verdad, y se quitaron 180 reservas sin huéspedes y 2 con una tarifa imposible. Las filas idénticas se conservan: el dataset no trae identificador (`id_reserva` es el número de fila del original), y los autores dicen que cada fila es una reserva.
+El archivo ya está limpio: la fecha de llegada viene armada en `arrival_date`, el texto `"NULL"` de `country`, `agent` y `company` es un nulo, y se quitaron 180 reservas sin huéspedes y 2 con una tarifa imposible. Las filas idénticas se conservan: el dataset no trae identificador (`id_reserva` es el número de fila del original), y los autores dicen que cada fila es una reserva.
 
 ## Cómo se trabaja
 
-Todo corre desde la carpeta `starter/`, en la máquina de 2 núcleos, con MLflow en el puerto 5050:
+Todo corre desde la carpeta `starter/`, con MLflow en el puerto 5050:
 
 ```
 cd laboratorios/semana-15-sesion-02/starter
 ```
 
-Son seis etapas, en orden. En cada una completas los `TODO` del archivo que dice la tabla, corres el script y después `python comprobar.py`. Pasas a la siguiente etapa cuando la tuya dice `OK`: cada script lee lo que dejó el anterior. Los scripts corren sin resolver; la salida de la primera corrida es parte del laboratorio.
+Son seis etapas. En cada una completas los `TODO` del archivo que dice la tabla, corres el script y después `python comprobar.py`. Pasas a la siguiente etapa cuando la tuya dice `OK`: cada script lee lo que dejó el anterior. Los scripts corren sin resolver; la salida de la primera corrida es parte del laboratorio.
 
 | Etapa | Integra | Archivos | `TODO` | Minutos |
 |---|---|---|---|---|
@@ -172,12 +172,6 @@ _(tu respuesta)_
 - [ ] Las nueve respuestas y la Etapa 6 están escritas, con sus números.
 - [ ] Hiciste commit y push de `starter/` y de este README a tu fork (`hotel.duckdb` y el registro de MLflow no se suben).
 
-**Si terminas antes:** agrega `assigned_room_type` a `CATEGORICAS`, vuelve a correr `entrenar.py` y compara el costo. ¿Cuándo se conoce el tipo de habitación asignada? ¿La usarías el lunes para puntuar la semana?
-
-_(tu respuesta)_
-
-## Antes de la próxima sesión
-
-**Sin lectura nueva.** El PSet 4 vence hoy ([`psets/pset-04/README.md`](../../psets/pset-04/README.md)). En la Semana 16, Sesión 1 presentas tu proyecto completo en 5 minutos, ante el resto de la clase como audiencia ejecutiva. ¿Qué título de la Etapa 6 te sirve como modelo para la primera diapositiva de tu proyecto?
+**Si terminas antes:** agrega `assigned_room_type` a `CATEGORICAS`, vuelve a correr `entrenar.py` y compara el costo. ¿Cuándo se conoce el tipo de habitación asignada? ¿La usarías para puntuar la semana?
 
 _(tu respuesta)_
