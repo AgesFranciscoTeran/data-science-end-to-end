@@ -2,7 +2,7 @@
 
 > Objetivo de la sesión: aplicar de forma integrada los temas de modelado, despliegue, monitoreo y comunicación del curso al cierre del Proyecto Final.
 
-**Sin lectura nueva.** Hoy no hay concepto nuevo: recorres, en un solo proyecto y en 80 minutos, lo que construiste por partes desde la Semana 8.
+**Sin lectura nueva.**
 
 ## El caso
 
