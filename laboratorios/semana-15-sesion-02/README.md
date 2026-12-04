@@ -31,14 +31,14 @@ cd laboratorios/semana-15-sesion-02/starter
 
 Son seis etapas. En cada una completas los `TODO` del archivo que dice la tabla, corres el script y después `python comprobar.py`. Pasas a la siguiente etapa cuando la tuya dice `OK`: cada script lee lo que dejó el anterior. Los scripts corren sin resolver; la salida de la primera corrida es parte del laboratorio.
 
-| Etapa | Integra | Archivos | `TODO` | Minutos |
-|---|---|---|---|---|
-| 1. El warehouse | Semanas 5 y 11 | `cargar.py` | 1 y 2 | 8 |
-| 2. Entrenar y elegir | Semanas 9 a 11 | `entrenar.py`, `hotel.py` | 3 a 5 | 12 |
-| 3. Registrar | Semanas 11 y 13 | `registrar.py` | 6 y 7 | 6 |
-| 4. Puntuar la semana | Semana 12 | `puntuar_semana.py`, `test_puntuar_semana.py` | 8 a 10 | 10 |
-| 5. Monitorear y decidir | Semanas 13 a 15 | `monitorear.py` | 11, y dos pasos sin `TODO` | 14 |
-| 6. Comunicar | Semana 14 | este README | | 8 |
+| Etapa | Integra | Archivos | `TODO` |
+|---|---|---|---|
+| 1. El warehouse | Semanas 5 y 11 | `cargar.py` | 1 y 2 |
+| 2. Entrenar y elegir | Semanas 9 a 11 | `entrenar.py`, `hotel.py` | 3 a 5 |
+| 3. Registrar | Semanas 11 y 13 | `registrar.py` | 6 y 7 |
+| 4. Puntuar la semana | Semana 12 | `puntuar_semana.py`, `test_puntuar_semana.py` | 8 a 10 |
+| 5. Monitorear y decidir | Semanas 13 a 15 | `monitorear.py` | 11, y dos pasos sin `TODO` |
+| 6. Comunicar | Semana 14 | este README | |
 
 `hotel.py` es lo que comparten todas las etapas: las columnas del modelo, la preparación, los costos y `leer(periodo)`, que trae un período desde DuckDB.
 
