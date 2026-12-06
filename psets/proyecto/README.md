@@ -108,3 +108,7 @@ Los resultados y la regla para distinguir deriva de datos de deriva conceptual e
 ## Resultados
 
 Las dos diapositivas de resultados, una para el equipo de datos y otra para quien decide si se usa el modelo, están en `docs/resultados_tecnico.pdf` y `docs/resultados_ejecutivo.pdf`. Las genera `python docs/diapositivas_resultados.py` con los CSV de `modelado/` y `monitoreo/`.
+
+## Criterio de retirada
+
+Cuándo se revisa, se ajusta o se retira el modelo, qué lo reemplaza (la regla de dos o más contadores de error), la condición por aplicación (`app`) y quién decide: `docs/criterio_retirada.md`.
