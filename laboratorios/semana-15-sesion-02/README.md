@@ -81,7 +81,7 @@ python entrenar.py
 
 **Respuesta 2 (antes del TODO 5):** costo 0 y recall 1.0 en los dos modelos. ¿Qué columna lo explica? ¿Qué día se conoce su valor?
 
-`reservation_status` (`Canceled`, `Check-Out` o `No-Show`). Es la respuesta escrita de otra forma: `Canceled` es exactamente `is_canceled = 1`. Su valor se conoce el día en que la reserva se cancela, o el día de la llegada, cuando el huésped hace el check-in o no aparece, y después cambia a `Check-Out` cuando se va (`reservation_status_date`). El lunes en que se decide qué sobrevender, para las llegadas de esa semana todavía no existe. Por eso los dos modelos daban costo 0, recall 1.0 y precisión 1.0, incluso la regresión logística con umbral 0.05.
+`reservation_status` (`Canceled`, `Check-Out` o `No-Show`). Es la respuesta escrita de otra forma: `Canceled` (42.992 reservas) y `No-Show` (1.206) siempre tienen `is_canceled = 1`, y `Check-Out` (75.010) siempre tiene 0. Su valor se conoce el día en que la reserva se cancela, o el día de la llegada, cuando el huésped hace el check-in o no aparece, y después cambia a `Check-Out` cuando se va (`reservation_status_date`). El lunes en que se decide qué sobrevender, para las llegadas de esa semana todavía no existe. Por eso los dos modelos daban costo 0, recall 1.0 y precisión 1.0, incluso la regresión logística con umbral 0.05.
 
 **Respuesta 3 (después del TODO 5):** ¿qué modelo gana, con qué umbral y qué costo? ¿Cuánto ahorra, en euros y en porcentaje, frente a no sobrevender nunca?
 
@@ -179,7 +179,7 @@ Con los números de `monitoreo.csv` y `reubicados.csv`, escribe lo que le diría
 
 **El título (la conclusión, en una oración):**
 
-El modelo ahorró 274.100 euros de mayo a agosto, pero cada mes ahorra menos y reubica más a los huéspedes portugueses: recomendamos reentrenarlo en septiembre, sin la nacionalidad del huésped.
+El modelo ahorró 274.100 euros de mayo a agosto, pero en julio y agosto ahorró menos de la mitad que en primavera y reubica más a los huéspedes portugueses: recomendamos reentrenarlo en septiembre y decidir antes si puede usar la nacionalidad del huésped.
 
 **El número que la sostiene, en euros, con su supuesto:**
 

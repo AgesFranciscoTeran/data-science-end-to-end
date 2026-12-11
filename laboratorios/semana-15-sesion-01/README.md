@@ -49,7 +49,7 @@ Esperaría a la siguiente, como dice el criterio (dos semanas seguidas). Si lo a
 
 **Respuesta 2 (TODO 3):** antes del aumento del 16 de noviembre, el modelo parecía funcionar: solo 4.4% de los pasajeros pagaba más de 20% sobre lo estimado. ¿Crees que eso vale igual para todas las zonas de origen? ¿Cuál esperas que esté peor, y por qué?
 
-No, no vale igual. Antes del 16, el 4.4 % del total pagaba más de 20 % sobre lo estimado, pero en **Harlem** fue el **10.3 %** (39 viajes), más del doble, y es la única zona que sale para revisar. Esperaba que fuera la peor la zona con menos viajes, porque el modelo tiene menos ejemplos para aprender sus tarifas, y Harlem es justo la de menos viajes. Ahí el modelo **subestima** en promedio 0.71 dólares por viaje (MAE 1.76, frente a 1.0–1.3 en las demás zonas). En JFK y Queens nadie pagó más de 20 %: en el aeropuerto la tarifa es fija y el modelo la acierta. Con 39 viajes el número es frágil, pero apenas pasa el mínimo de 30 viajes del criterio y vale la pena revisarlo: los pasajeros de Harlem pagaban de más antes de que nada cambiara, y el total lo escondía.
+No, no vale igual. Antes del 16, el 4.4 % del total pagaba más de 20 % sobre lo estimado, pero en **Harlem** fue el **10.3 %** (39 viajes), más del doble, y es la única zona que sale para revisar. Esperaba que fuera la peor la zona con menos viajes, porque el modelo tiene menos ejemplos para aprender sus tarifas, y Harlem es justo la de menos viajes. Ahí el modelo **subestima** en promedio 0.71 dólares por viaje (MAE 1.76, el más alto de las ocho zonas; las demás van de 0.42 en JFK a 1.67 en Queens). En JFK y Queens nadie pagó más de 20 %: en el aeropuerto la tarifa es fija y el modelo la acierta. Con 39 viajes el número es frágil, pero apenas pasa el mínimo de 30 viajes del criterio y vale la pena revisarlo: los pasajeros de Harlem pagaban de más antes de que nada cambiara, y el total lo escondía.
 
 **Respuesta 3 (TODO 4):** la tabla final dice `ajustar` en la semana del 16 y `retirar` en la del 23. ¿Qué tiene que pasar el día que el script dice `retirar`? ¿Qué ve el pasajero en la app a partir de ese momento?
 
@@ -82,7 +82,7 @@ Solo o en pareja. Carpeta: [`starter/ejercicio2/`](./starter/ejercicio2/). Los p
 | 2026-11-16 | 76 | 0.276 | 2.359 | sí | ajustar |
 | 2026-11-23 | 66 | 0.394 | 1.717 | no | **esperar** |
 
-**Esperar.** Su recall se puede calcular, pero no es el definitivo: el domingo de esa semana es el 29 de noviembre y los fraudes se confirman hasta 21 días después, el 20 de diciembre. Al 14 de diciembre faltan fraudes por reclamar, y los que faltan son justamente los que el modelo no vio a tiempo. Con datos incompletos, el costo (1.717) queda incluso debajo del umbral de 1.734 (el doble de 867) y el modelo parecería no merecer el retiro.
+**Esperar.** Su recall se puede calcular, pero no es el definitivo: el domingo de esa semana es el 29 de noviembre y los fraudes se confirman hasta 21 días después, el 20 de diciembre. Al 14 de diciembre faltan fraudes por reclamar, y algunos de ellos serán fraudes que el modelo dejó pasar: todavía no aparecen en el costo. Con datos incompletos, el costo (1.717) queda incluso debajo del umbral de 1.734 (el doble de 867) y el modelo parecería no merecer el retiro.
 
 **Respuesta 2:** ¿qué origen de tarjeta te salió para revisar? Ponlo en la unidad de quien paga: de cada 100 compras legítimas de ese grupo, ¿a cuántas el sistema las manda a revisión? ¿Y en el total?
 
@@ -94,7 +94,7 @@ Ajustar ese grupo, no retirar el modelo. Para el total, el modelo funciona (reca
 
 **Si terminas antes:** cambia `HOY` a `"2026-12-21"` y corre de nuevo. ¿Qué cambia en la semana del 23, y por qué una semana de espera cambió la decisión?
 
-Con `HOY = "2026-12-21"`, la semana del 23 ya es madura: tiene **82** fraudes confirmados (16 más que el 14 de diciembre), recall 0.402 y costo **2.056**, sobre el umbral de 1.734. Como la semana del 16 también lo pasó (2.359), son dos semanas seguidas y la decisión cambia a **`retirar`**. La semana de espera cambió la decisión porque los fraudes que se confirman tarde son en su mayoría los que el modelo dejó pasar: cada uno suma 40 dólares al costo. Juzgar la semana el 14 de diciembre habría dado un "no retirar" equivocado.
+Con `HOY = "2026-12-21"`, la semana del 23 ya es madura: tiene **82** fraudes confirmados (16 más que el 14 de diciembre), recall 0.402 y costo **2.056**, sobre el umbral de 1.734. Como la semana del 16 también lo pasó (2.359), son dos semanas seguidas y la decisión cambia a **`retirar`**. La semana de espera cambió la decisión porque de los 16 fraudes que se confirmaron tarde, el modelo dejó pasar 9 (cada uno suma 40 dólares al costo) y detectó 7 (cada uno resta los 3 dólares de una revisión que parecía innecesaria): 360 − 21 = 339 dólares más. Juzgar la semana el 14 de diciembre habría dado un "no retirar" equivocado.
 
 ## Ejercicio 3: el criterio de retirada de tu proyecto
 
