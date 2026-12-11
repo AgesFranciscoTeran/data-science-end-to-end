@@ -142,6 +142,10 @@ Debajo de cada feature: de qué hallazgo o conocimiento del dominio sale, qué e
 
 **Ruta de tu notebook de features en tu fork:**
 
+[`psets/proyecto/modelado/features_proyecto.ipynb`](../../psets/proyecto/modelado/features_proyecto.ipynb)
+
+**Feature 1:**
+
 `n_contadores_error` sale del Hallazgo 2 de la Semana 8: lo que separa a las clases no es el valor promedio de los contadores de error, sino que dejen de ser 0 (r_187 > 0 en 11.6 % de los fallados contra 0.1 % de los sanos). En el dominio, cada contador mide un mecanismo de degradación distinto (sectores reasignados, errores incorregibles, lecturas pendientes, errores de interfaz), y que varios se activen a la vez es señal de que el disco se está muriendo. Evidencia, tasa de falla por valor:
 
 | n_contadores_error | tasa de falla | discos |

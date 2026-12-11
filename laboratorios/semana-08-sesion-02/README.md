@@ -102,7 +102,7 @@ En el paso 5 del notebook, para cada hallazgo: una celda de código con el núme
 
 **Ruta de tu notebook de exploración en tu fork:**
 
-`laboratorios/semana-08-sesion-02/plantilla-eda/explorar_proyecto.py`, la exploración en script que corre en Docker (la salida queda en `data-contenedor/proyecto/salida.txt`; las figuras, en `data-contenedor/proyecto/figuras/`). El dataset es `ssd_mc1.csv` (176.902 SSD C1, 5,94 % de fallas), que hoy se regenera con `psets/proyecto/ingesta/preparar_datos.py`. Los tres hallazgos: `r_9` (horas de uso) delata la clase porque todos los sanos se midieron el mismo día, así que no entra al modelo; `r_5` (sectores reasignados) es 0 en el 75 % de los discos, pero la tasa de falla sube de 4.6 % con `r_5` = 0 a 42.3 % con más de 100, así que se transforma con logaritmo; y hay 5 columnas 100 % vacías y 8 con un solo valor, que se descartan.
+[`psets/proyecto/modelado/explorar_proyecto.ipynb`](../../psets/proyecto/modelado/explorar_proyecto.ipynb). La misma exploración está en `laboratorios/semana-08-sesion-02/plantilla-eda/explorar_proyecto.py`, el script que corre en Docker (la salida queda en `data-contenedor/proyecto/salida.txt`; las figuras, en `data-contenedor/proyecto/figuras/`). El dataset es `ssd_mc1.csv` (176.902 SSD C1, 5,94 % de fallas), que hoy se regenera con `psets/proyecto/ingesta/preparar_datos.py`. Los tres hallazgos: `r_9` (horas de uso) delata la clase porque todos los sanos se midieron el mismo día, así que no entra al modelo; `r_5` (sectores reasignados) es 0 en el 75 % de los discos, pero la tasa de falla sube de 4.6 % con `r_5` = 0 a 42.3 % con más de 100, así que se transforma con logaritmo; y hay 5 columnas 100 % vacías y 8 con un solo valor, que se descartan.
 
 ## Antes de la próxima sesión
 
